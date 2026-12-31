@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>POSI Scan Paket</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<meta name="theme-color" content="#0b2444">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-rows:auto 1fr;background:#eef4ff;color:#172033;font:16px Inter,"Segoe UI",Arial,sans-serif}
+#panel{background:#0a2854;color:#fff}
+#layar{position:relative;background:#000}
+video{display:block;width:100%;height:32vh;object-fit:cover}
+#garis{position:absolute;left:8%;right:8%;top:50%;height:2px;background:#ff5a4f}
+#bar{display:flex;gap:12px;align-items:center;padding:10px 14px}
+#hasil{flex:1;min-width:0}
+#judul{font-size:18px;font-weight:700}
+#rincian{overflow-wrap:anywhere;font-size:14px}
+#panel.success{background:#0b7540}#panel.warning{background:#8f5200}#panel.error{background:#b42318}
+button{min-height:48px;padding:0 16px;border:0;border-radius:8px;background:#fff;color:#123b78;font:600 15px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer}
+button:disabled{opacity:.6}
+button:focus-visible,a:focus-visible{outline:3px solid #9ec5ff;outline-offset:2px}
+#bantuan{margin:0;padding:12px 14px;background:#fff4df;color:#6b3d00}
+#bantuan a{color:#123b78;font-weight:700}
+iframe{display:block;width:100%;height:100%;border:0}
+@media (min-width:900px){body{grid-template:1fr/minmax(360px,40%) 1fr}video{height:50vh}}
+/* Aplikasi versi baru punya tombol kamera sendiri; halaman ini hanya menaruh gambar di bingkainya. */
+body.baru{position:relative;grid-template:1fr/1fr;overflow:hidden}
+body.baru #bar,body.baru #bantuan{display:none}
+body.baru #panel{position:absolute;overflow:hidden;border-radius:8px;background:none;pointer-events:none}
+body.baru #layar,body.baru video{height:100%}
+body.baru #layar::after{content:"";position:absolute;inset:0;border:4px solid transparent;border-radius:8px}
+body.baru .success #layar::after{border-color:#22c55e}body.baru .warning #layar::after{border-color:#f59e0b}body.baru .error #layar::after{border-color:#ef4444}
+#splash img{display:block;width:auto;height:64px;margin:0 auto 4px}
+body.menu{grid-template:1fr/1fr}
+body.menu #panel{display:none}
+#splash{position:fixed;inset:0;z-index:10;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:24px 0;overflow:hidden;background:radial-gradient(circle at 50% 38%,#1a3d9c,#0b2444 62%);color:#fff;text-align:center;transition:opacity .45s,visibility .45s}
+#splash>div{width:100%;transition:transform .45s ease-in}
+#splash.selesai{opacity:0;visibility:hidden}
+#splash.selesai>div{transform:scale(1.12)}
+#splash.selesai *{animation-play-state:paused}
+#splash h1{margin:20px 0 8px;font-size:30px;animation:naik .6s .15s cubic-bezier(.2,.8,.2,1) both}
+#splash p{max-width:420px;margin:0 auto;padding:0 20px;color:#c9d8f0;line-height:1.5;animation:naik .6s .3s cubic-bezier(.2,.8,.2,1) both}
+#adegan{display:block;width:min(100%,640px);height:auto;margin:0 auto;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
+/* Sengaja tetap bergerak walau efek animasi Windows dimatikan. Satu putaran 2,6 detik: paket bergeser 200 satuan, berhenti, discan, lalu dicentang. */
+#adegan .geser{animation:geser 2.6s cubic-bezier(.6,0,.25,1) infinite}
+#adegan .miring{transform-box:fill-box;transform-origin:50% 100%;animation:miring 2.6s ease-in-out infinite}
+#adegan .sinar{opacity:0;animation:sinar 2.6s linear infinite}
+#adegan .garis{animation:sapu 2.6s ease-in-out infinite}
+#adegan .lampu{animation:lampu 2.6s step-end infinite}
+#adegan .centang{transform-box:fill-box;transform-origin:center}
+#adegan .baru{animation:centang 2.6s ease-out infinite}
+#adegan .riak{transform-box:fill-box;transform-origin:center;opacity:0;animation:riak 2.6s ease-out infinite}
+@keyframes geser{0%{transform:translateX(0)}40%,100%{transform:translateX(200px)}}
+@keyframes miring{0%,44%,100%{transform:skewX(0)}14%{transform:skewX(5deg)}34%{transform:skewX(-4deg)}}
+@keyframes sinar{0%,42%{opacity:0}46%,72%{opacity:1}76%,100%{opacity:0}}
+@keyframes sapu{0%,44%{transform:translateY(0)}59%{transform:translateY(40px)}74%,100%{transform:translateY(0)}}
+@keyframes lampu{0%{fill:#6f8fbf}42%{fill:#ff5a4f}75%{fill:#35c77f}}
+@keyframes centang{0%,75%{transform:scale(0)}83%{transform:scale(1.25)}90%,100%{transform:scale(1)}}
+@keyframes riak{0%,76%{opacity:0;transform:scale(.6)}79%{opacity:.8}96%,100%{opacity:0;transform:scale(2.4)}}
+@keyframes naik{from{opacity:0;transform:translateY(16px)}}
+#splashAksi{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:24px}
+#splashAksi a{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;border:1px solid #9ec5ff;border-radius:8px;color:#fff;font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<div id="splash">
+  <div>
+    <img src="logo.png" alt="POSI, Pusat Olimpiade Sains Indonesia">
+    <svg id="adegan" viewBox="0 0 480 220" aria-hidden="true">
+      <defs>
+        <g id="paket">
+          <rect x="-46" y="92" width="92" height="78" rx="5" fill="#d9a566"/>
+          <path d="M-46 97a5 5 0 0 1 5-5h82a5 5 0 0 1 5 5v11h-92z" fill="#c18a48"/>
+          <rect x="-9" y="92" width="18" height="16" fill="#f0cf9c"/>
+          <rect x="-32" y="116" width="64" height="44" rx="3" fill="#fff"/>
+          <path d="M-25 123h3v30h-3zM-20 123h1v30h-1zM-16 123h4v30h-4zM-9 123h2v30h-2zM-5 123h1v30h-1zM-1 123h4v30h-4zM6 123h2v30h-2zM11 123h1v30h-1zM15 123h3v30h-3zM21 123h1v30h-1zM24 123h2v30h-2z" fill="#0a2854"/>
+        </g>
+        <g id="centang">
+          <circle cx="44" cy="94" r="15" fill="#1fa866" stroke="#fff" stroke-width="3"/>
+          <path d="M37 94l5 5 9-10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+        <linearGradient id="cahaya" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a4f" stop-opacity=".6"/><stop offset="1" stop-color="#ff5a4f" stop-opacity=".08"/></linearGradient>
+      </defs>
+      <rect x="-10" y="170" width="500" height="20" rx="10" fill="#061b3a"/>
+      <g class="geser"><path d="M-390 180H490" stroke="#4f74ab" stroke-width="4" stroke-dasharray="10 10"/></g>
+      <path d="M90 190v30M390 190v30" stroke="#061b3a" stroke-width="10"/>
+      <g class="geser">
+        <g transform="translate(-160 0)"><g class="miring"><use href="#paket"/></g></g>
+        <g transform="translate(40 0)"><g class="miring"><use href="#paket"/></g><g class="centang baru"><use href="#centang"/></g></g>
+        <g transform="translate(240 0)"><g class="miring"><use href="#paket"/></g><g class="centang"><use href="#centang"/></g></g>
+        <g transform="translate(440 0)"><g class="miring"><use href="#paket"/></g><g class="centang"><use href="#centang"/></g></g>
+      </g>
+      <g class="sinar">
+        <path d="M228 50h24l34 112h-92z" fill="url(#cahaya)"/>
+        <g class="garis"><path d="M200 118h80" stroke="#ff3b30" stroke-width="3" stroke-linecap="round"/></g>
+      </g>
+      <circle class="riak" cx="284" cy="94" r="16" fill="none" stroke="#35c77f" stroke-width="3"/>
+      <path d="M240 0v22" stroke="#c9d8f0" stroke-width="8"/>
+      <rect x="204" y="18" width="72" height="28" rx="8" fill="#fff"/>
+      <rect x="226" y="44" width="28" height="7" rx="2" fill="#c9d8f0"/>
+      <circle class="lampu" cx="262" cy="32" r="5" fill="#6f8fbf"/>
+    </svg>
+    <h1>POSI Scan Paket</h1>
+    <p id="splashPesan" role="status">Menghubungkan aplikasi...</p>
+    <div id="splashAksi" hidden>
+      <button type="button" id="splashTutup">Lihat halaman aplikasi</button>
+      <a id="splashLogin" target="_blank" rel="noopener">Login di tab baru</a>
+    </div>
+  </div>
+</div>
+<section id="panel" aria-label="Kamera">
+  <div id="layar" hidden><video id="video" autoplay playsinline muted></video><div id="garis"></div></div>
+  <div id="bar">
+    <div id="hasil" role="status"><div id="judul">Menghubungkan aplikasi...</div><div id="rincian"></div></div>
+    <button type="button" id="tombol" disabled>Nyalakan kamera</button>
+  </div>
+  <p id="bantuan" hidden></p>
+</section>
+<iframe id="aplikasi" title="Aplikasi POSI Scan Paket"></iframe>
+
+<script src="zxing-browser.min.js"></script>
+<script>
+// Tempel link aplikasi Apps Script yang berakhiran /exec.
+const APP_URL = 'https://script.google.com/macros/s/AKfycbxb-X_tjVv8xS-y248QqiuR6MfZtsNsvP4zzDFXvW_DeRlLkYzoZDMML5no8RVkdvYrGg/exec';
+
+(function () {
+  const el = function (id) { return document.getElementById(id); };
+  const FORMAT = ['code_128', 'code_39', 'ean_13', 'ean_8', 'qr_code'];
+  let aplikasi = null;
+  let pj = '';
+  let aktif = false;
+  let stream = null;
+  let kunciLayar = null;
+  let audio = null;
+  let judulTerakhir = '';
+  let menyalakan = false;
+  let boleh = true;
+  let daftarKamera = [];
+  let kameraDipilih = '';
+  try { kameraDipilih = localStorage.getItem('posi-kamera') || ''; } catch (error) { /* penyimpanan diblokir */ }
+
+  function tampil(jenis, judul, rincian) {
+    el('panel').className = jenis;
+    el('judul').textContent = judul;
+    el('rincian').textContent = rincian || '';
+    kirimInfo();
+  }
+
+  function kirimInfo() {
+    if (!aplikasi) return;
+    const jalur = stream && stream.getVideoTracks()[0];
+    aplikasi.jendela.postMessage({
+      tipe: 'posi-kamera-info', aktif: aktif, sibuk: menyalakan, kamera: daftarKamera,
+      dipakai: jalur ? jalur.getSettings().deviceId : kameraDipilih,
+      teks: [el('judul').textContent, el('rincian').textContent].filter(Boolean).join('. '),
+    }, aplikasi.asal);
+  }
+
+  function letakkanKamera(letak) {
+    const panel = el('panel');
+    document.body.classList.add('baru');
+    // Google bisa menambah baris pemberitahuan di atas aplikasi, jadi tingginya ikut dihitung.
+    const atas = el('aplikasi').clientHeight - letak.layar;
+    panel.hidden = !letak.tampil;
+    panel.style.left = letak.x + 'px';
+    panel.style.top = atas + letak.y + 'px';
+    panel.style.width = letak.lebar + 'px';
+    panel.style.height = letak.tinggi + 'px';
+  }
+
+  function tutupSplash() { el('splash').classList.add('selesai'); }
+  el('splashTutup').onclick = tutupSplash;
+
+  // Hanya menerima pesan dari halaman Apps Script di dalam bingkai milik halaman ini.
+  function dariAplikasi(event) {
+    if (!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(event.origin)) return false;
+    let jendela = event.source;
+    for (let i = 0; i < 6 && jendela && jendela !== window; i += 1) {
+      if (jendela === el('aplikasi').contentWindow) return true;
+      jendela = jendela.parent;
+    }
+    return false;
+  }
+
+  window.addEventListener('message', function (event) {
+    const pesan = event.data || {};
+    if (!dariAplikasi(event)) return;
+    if (pesan.tipe === 'posi-halo') {
+      event.source.postMessage({tipe: 'posi-kamera'}, event.origin);
+    } else if (pesan.tipe === 'posi-letak') {
+      letakkanKamera(pesan);
+    } else if (pesan.tipe === 'posi-atur-kamera') {
+      aturKamera(Boolean(pesan.nyala), String(pesan.id || ''));
+    } else if (pesan.tipe === 'posi-status') {
+      aplikasi = {jendela: event.source, asal: event.origin};
+      pj = pesan.pj;
+      el('bantuan').hidden = true;
+      tutupSplash();
+      el('tombol').disabled = false;
+      // Di menu utama dan pengaturan, kamera tidak dipakai.
+      document.body.classList.toggle('menu', Boolean(pesan.menu));
+      boleh = !pesan.menu;
+      if (pesan.menu && aktif) matikan();
+      tampil('', pj ? 'PJ: ' + pj : 'Pilih penanggung jawab', pj ? (aktif ? 'Arahkan kamera ke barcode' : 'Nyalakan kamera untuk mulai') : 'Pilih di aplikasi, lalu mulai scan');
+    } else if (pesan.tipe === 'posi-hasil') {
+      tampil(pesan.jenis, pesan.judul, pesan.rincian);
+      // "BERHASIL" menyusul "DITERIMA" untuk paket yang sama, jadi cukup satu bunyi.
+      if (pesan.jenis && !(pesan.judul === 'BERHASIL DIKIRIM' && judulTerakhir === 'DITERIMA')) bunyi(pesan.jenis);
+      judulTerakhir = pesan.judul;
+    }
+  });
+
+  function bunyi(jenis) {
+    const sukses = jenis === 'success';
+    if (navigator.vibrate) navigator.vibrate(sukses ? 80 : [200, 100, 200]);
+    if (!audio) return;
+    const nada = audio.createOscillator();
+    const volume = audio.createGain();
+    nada.frequency.value = sukses ? 1200 : 300;
+    volume.gain.value = 0.2;
+    nada.connect(volume).connect(audio.destination);
+    nada.start();
+    nada.stop(audio.currentTime + (sukses ? 0.12 : 0.45));
+  }
+
+  let calon = '';
+  let kodeTerakhir = '';
+  let terlihat = 0;
+  function terbaca(nilai) {
+    const kode = String(nilai || '').trim();
+    const kini = Date.now();
+    if (!kode) return;
+    // Barcode yang masih di depan kamera hanya dihitung sekali.
+    if (kode === kodeTerakhir && kini - terlihat < 2200) {
+      terlihat = kini;
+      return;
+    }
+    // Harus terbaca sama dua kali berturut-turut agar salah baca tidak ikut terkirim.
+    if (kode !== calon) {
+      calon = kode;
+      return;
+    }
+    calon = '';
+    kodeTerakhir = kode;
+    terlihat = kini;
+    if (!pj) {
+      tampil('warning', 'Pilih penanggung jawab', 'Barcode ' + kode + ' belum dikirim');
+      bunyi('warning');
+      return;
+    }
+    tampil('', 'Terbaca ' + kode, 'Mengirim ke aplikasi...');
+    aplikasi.jendela.postMessage({tipe: 'posi-barcode', kode: kode}, aplikasi.asal);
+  }
+
+  // Memakai pembaca bawaan browser jika ada, selain itu ZXing.
+  async function buatPembaca() {
+    if ('BarcodeDetector' in window) {
+      try {
+        const didukung = await BarcodeDetector.getSupportedFormats();
+        if (didukung.includes('code_128')) {
+          const detektor = new BarcodeDetector({formats: FORMAT.filter(function (f) { return didukung.includes(f); })});
+          return async function (video) {
+            const kode = await detektor.detect(video);
+            return kode.length === 1 ? kode[0].rawValue : '';
+          };
+        }
+      } catch (error) { /* lanjut memakai ZXing */ }
+    }
+
+    const POSSIBLE_FORMATS = 2;
+    const daftar = FORMAT.map(function (f) { return ZXingBrowser.BarcodeFormat[f.toUpperCase()]; });
+    const pembaca = new ZXingBrowser.BrowserMultiFormatReader(new Map([[POSSIBLE_FORMATS, daftar]]));
+    const kanvas = document.createElement('canvas');
+    const konteks = kanvas.getContext('2d', {willReadFrequently: true});
+    return async function (video) {
+      if (!video.videoWidth) return '';
+      // Cukup bagian tengah gambar supaya ringan di HP.
+      const tinggi = video.videoHeight * 0.6;
+      const skala = Math.min(1, 1000 / video.videoWidth);
+      kanvas.width = Math.round(video.videoWidth * skala);
+      kanvas.height = Math.round(tinggi * skala);
+      konteks.drawImage(video, 0, (video.videoHeight - tinggi) / 2, video.videoWidth, tinggi, 0, 0, kanvas.width, kanvas.height);
+      return pembaca.decodeFromCanvas(kanvas).getText();
+    };
+  }
+
+  // Sebagian webcam mengirim gambar hijau polos pada resolusi tertentu, jadi coba pengaturan berikutnya.
+  async function bukaKamera() {
+    const pilihan = kameraDipilih ? [
+      {deviceId: {exact: kameraDipilih}, width: {ideal: 1280}, height: {ideal: 720}},
+      {deviceId: {exact: kameraDipilih}},
+    ] : [
+      {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}},
+      {facingMode: {ideal: 'environment'}},
+      {facingMode: {ideal: 'environment'}, width: {ideal: 640}, height: {ideal: 480}},
+    ];
+    const dipakai = new Set();
+    for (let i = 0; i < pilihan.length; i += 1) {
+      if (stream) stream.getTracks().forEach(function (jalur) { jalur.stop(); });
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({video: pilihan[i]});
+      } catch (error) {
+        stream = null;
+        // Kamera yang dulu dipilih bisa saja sudah dicabut.
+        if (kameraDipilih && (error.name === 'OverconstrainedError' || error.name === 'NotFoundError')) {
+          pilihKamera('');
+          return bukaKamera();
+        }
+        if (i === 0 || error.name === 'NotAllowedError') throw error;
+        continue;
+      }
+      el('video').srcObject = stream;
+      const hijau = await gambarHijau(el('video'));
+      if (!hijau || !boleh) return true;
+
+      dipakai.add(stream.getVideoTracks()[0].getSettings().deviceId);
+      if (!kameraDipilih && i === 2) {
+        // Terakhir, coba kamera lain di perangkat ini.
+        (await navigator.mediaDevices.enumerateDevices()).forEach(function (alat) {
+          if (alat.kind === 'videoinput' && !dipakai.has(alat.deviceId)) pilihan.push({deviceId: {exact: alat.deviceId}});
+        });
+      }
+    }
+    if (!stream) stream = await navigator.mediaDevices.getUserMedia({video: true});
+    el('video').srcObject = stream;
+    return false;
+  }
+
+  async function gambarHijau(video) {
+    const kanvas = document.createElement('canvas');
+    kanvas.width = kanvas.height = 16;
+    const konteks = kanvas.getContext('2d', {willReadFrequently: true});
+    let hijau = false;
+    for (let i = 0; i < 12 && boleh; i += 1) {
+      await new Promise(function (lanjut) { setTimeout(lanjut, 150); });
+      if (!video.videoWidth) continue;
+      konteks.drawImage(video, 0, 0, 16, 16);
+      const piksel = konteks.getImageData(0, 0, 16, 16).data;
+      hijau = true;
+      let polos = true;
+      for (let j = 0; j < piksel.length; j += 4) {
+        if (piksel[j] > 40 || piksel[j + 1] < 80 || piksel[j + 2] > 40) hijau = false;
+        if (Math.abs(piksel[j] - piksel[0]) + Math.abs(piksel[j + 1] - piksel[1]) + Math.abs(piksel[j + 2] - piksel[2]) > 24) polos = false;
+      }
+      if (!polos) return false;
+    }
+    return hijau;
+  }
+
+  function pilihKamera(id) {
+    kameraDipilih = id;
+    try { localStorage.setItem('posi-kamera', id); } catch (error) { /* penyimpanan diblokir */ }
+  }
+
+  async function aturKamera(nyala, id) {
+    if (menyalakan) return;
+    if (aktif) matikan();
+    if (!nyala) return tampil('', 'Kamera mati', '');
+    if (id) pilihKamera(id);
+    await nyalakan();
+  }
+
+  async function nyalakan() {
+    el('tombol').disabled = true;
+    menyalakan = true;
+    tampil('', 'Menyalakan kamera...', '');
+    try {
+      audio = audio || new AudioContext();
+      audio.resume();
+      el('layar').hidden = false;
+      const gambarNormal = await bukaKamera();
+      // Operator bisa saja sudah pindah ke menu lain saat kamera masih dibuka.
+      if (!boleh) return matikan();
+      daftarKamera = (await navigator.mediaDevices.enumerateDevices())
+        .filter(function (alat) { return alat.kind === 'videoinput'; })
+        .map(function (alat) { return {id: alat.deviceId, label: alat.label}; });
+      aktif = true;
+      const jalur = stream.getVideoTracks()[0];
+      jalur.applyConstraints({advanced: [{focusMode: 'continuous'}]}).catch(function () {});
+      jalur.onended = function () { if (aktif) { matikan(); tampil('error', 'Kamera terputus', 'Nyalakan kembali kamera'); } };
+
+      const baca = await buatPembaca();
+      const pindai = async function () {
+        if (!aktif) return;
+        try {
+          const kode = await baca(el('video'));
+          if (aktif && kode) terbaca(kode);
+        } catch (error) { /* tidak ada barcode di frame ini */ }
+        setTimeout(pindai, 80);
+      };
+      pindai();
+      jagaLayar();
+      el('tombol').textContent = 'Matikan kamera';
+      if (gambarNormal) {
+        tampil('', pj ? 'PJ: ' + pj : 'Pilih penanggung jawab', 'Arahkan kamera ke barcode');
+      } else {
+        tampil('error', 'Gambar kamera kosong', 'Tutup aplikasi lain yang memakai kamera (Zoom, Meet, OBS), lalu nyalakan ulang.');
+      }
+    } catch (error) {
+      matikan();
+      tampil('error', 'Kamera tidak dapat dibuka', error.name === 'NotAllowedError'
+        ? 'Klik ikon di kiri alamat web, izinkan Kamera, lalu reload.'
+        : error.name === 'NotReadableError' ? 'Kamera sedang dipakai aplikasi lain.'
+          : error.name === 'NotFoundError' ? 'Kamera tidak ditemukan.' : String(error.message || error.name));
+    } finally {
+      el('tombol').disabled = false;
+      menyalakan = false;
+      kirimInfo();
+    }
+  }
+
+  function matikan() {
+    aktif = false;
+    if (stream) stream.getTracks().forEach(function (jalur) { jalur.stop(); });
+    if (kunciLayar) kunciLayar.release().catch(function () {});
+    stream = kunciLayar = null;
+    el('video').srcObject = null;
+    el('layar').hidden = true;
+    el('tombol').textContent = 'Nyalakan kamera';
+  }
+
+  // HP di dudukan tidak boleh tidur saat kamera dipakai.
+  async function jagaLayar() {
+    try {
+      if (aktif && navigator.wakeLock) kunciLayar = await navigator.wakeLock.request('screen');
+    } catch (error) { /* tidak didukung */ }
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) jagaLayar(); });
+
+  el('tombol').onclick = function () {
+    if (aktif) {
+      matikan();
+      tampil('', 'Kamera mati', '');
+    } else {
+      nyalakan();
+    }
+  };
+
+  el('splashLogin').href = APP_URL;
+  if (!/^https:\/\/script\.google\.com\/.+\/(exec|dev)$/.test(APP_URL)) {
+    tutupSplash();
+    tampil('error', 'Link aplikasi belum diisi', 'Isi APP_URL di index.html dengan link yang berakhiran /exec.');
+    return;
+  }
+  el('aplikasi').src = APP_URL;
+  setTimeout(function () {
+    if (!aplikasi) el('splashPesan').textContent = 'Menyiapkan menu. Mohon tunggu sebentar...';
+  }, 3000);
+  setTimeout(function () {
+    if (aplikasi) return;
+    const tautan = document.createElement('a');
+    tautan.href = APP_URL;
+    tautan.target = '_blank';
+    tautan.rel = 'noopener';
+    tautan.textContent = 'Buka aplikasi di tab baru';
+    el('bantuan').replaceChildren('Aplikasi belum terhubung. ', tautan, ' untuk login, memberi izin, atau melihat pesan akses, lalu reload halaman ini. Jangan memakai mode Incognito.');
+    el('bantuan').hidden = false;
+    // Pesan login atau error ada di dalam bingkai, jadi splash harus bisa ditutup.
+    el('splashPesan').textContent = 'Memuat lebih lama dari biasanya. Tunggu sebentar lagi, atau lihat halaman aplikasi untuk memeriksa pesan error.';
+    el('splashAksi').hidden = false;
+  }, 15000);
+})();
+</script>
+</body>
+</html>
